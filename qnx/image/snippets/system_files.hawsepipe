@@ -1,0 +1,10 @@
+# The vsock driver, its library and tools (scripts/build.sh builds them).
+# Paths are relative to the VM folder, build/vm.
+[uid=0 gid=0 perms=0755] bin/vsockd=../qnx/vsockd
+[uid=0 gid=0 perms=0755] bin/vsockctl=../qnx/vsockctl
+[uid=0 gid=0 perms=0755] bin/vsock-agent=../qnx/vsock-agent
+[uid=0 gid=0 perms=0755] bin/vsock-bench=../qnx/vsock-bench
+[uid=0 gid=0 perms=0755] bin/vsock-telemetry=../qnx/vsock-telemetry
+[uid=0 gid=0 perms=0755] bin/vsock-echo=../qnx/vsock-echo
+[uid=0 gid=0 perms=0755] bin/vsock-test_core=../qnx/test_core
+[uid=0 gid=0 perms=0755] lib/libvsock.so=../qnx/libvsock.so

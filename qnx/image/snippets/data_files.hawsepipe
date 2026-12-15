@@ -1,0 +1,5 @@
+# Logs the vsock programs append to, writable by their account.
+[uid=70 gid=70 perms=0644] telemetry.log = {
+}
+[uid=70 gid=70 perms=0644] vsock-bench.log = {
+}

@@ -1,0 +1,43 @@
+  <!-- vsock: the driver and the programs that use it, all under SLM.
+       If vsockd dies, SLM starts it again; the others do not restart with it
+       ("stateless"): each notices the lost driver and reconnects by itself. -->
+  <SLM:component name="vsockd">
+    <SLM:depend>root-fs</SLM:depend>
+    <SLM:command>/system/bin/vsockd</SLM:command>
+    <SLM:args>SUBST_P(-p)</SLM:args>
+    <SLM:stderr iomode="a">/data/vsockd.log</SLM:stderr>
+    <SLM:waitfor wait="pathname">/dev/vsock</SLM:waitfor>
+    <SLM:repair>restart</SLM:repair>
+    SLMTYPE_P(vsockd_t)
+  </SLM:component>
+
+  <SLM:component name="vsock-agent">
+    <SLM:depend state="stateless">vsockd</SLM:depend>
+    <SLM:command>/system/bin/vsock-agent</SLM:command>
+    <SLM:args>-p 5001</SLM:args>
+    <SLM:stderr iomode="a">/data/vsock-agent.log</SLM:stderr>
+    <SLM:repair>restart</SLM:repair>
+    SLMTYPE_P(vsock_agent_t)
+  </SLM:component>
+
+  <SLM:component name="vsock-bench">
+    <SLM:depend state="stateless">vsockd</SLM:depend>
+    <SLM:command>/system/bin/vsock-bench</SLM:command>
+    <SLM:args>serve -p 30 -v 5100 -t 5100</SLM:args>
+    <SLM:user>70:70</SLM:user>
+    <SLM:stdout iomode="a">/data/vsock-bench.log</SLM:stdout>
+    <SLM:stderr iomode="a">/data/vsock-bench.log</SLM:stderr>
+    <SLM:repair>restart</SLM:repair>
+    SLMTYPE_P(vsock_bench_t)
+  </SLM:component>
+
+  <SLM:component name="vsock-telemetry">
+    <SLM:depend state="stateless">vsockd</SLM:depend>
+    <SLM:command>/system/bin/vsock-telemetry</SLM:command>
+    <SLM:args>-c 2 -p 5000 -r 100 -P 40</SLM:args>
+    <SLM:user>70:70</SLM:user>
+    <SLM:stdout iomode="a">/data/telemetry.log</SLM:stdout>
+    <SLM:stderr iomode="a">/data/telemetry.log</SLM:stderr>
+    <SLM:repair>restart</SLM:repair>
+    SLMTYPE_P(telemetry_t)
+  </SLM:component>
