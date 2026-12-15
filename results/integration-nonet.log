@@ -1,0 +1,126 @@
+# integration tests, VM booted with NO network card (-nic none)
+# date: 2026-12-15T03:54:32Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+
+== 1. the VM is QNX OS 8.0, and what network it has
+    QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+    
+    enc0: flags=0 metric 0 mtu 1536
+    lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> metric 0 mtu 16384
+    	inet 127.0.0.1 netmask 0xff000000
+    pflog0: flags=0 metric 0 mtu 33152
+    pfsync0: flags=0 metric 0 mtu 1500
+ok    uname reports QNX 8.0.0
+ok    no network interface besides loopback
+
+== 2. the driver: device, features, SLM
+    vsockd pid 81933, up 1.508 s, interrupt pulse priority 21
+    guest CID          50
+    features           0x100000002 (VERSION_1, SEQPACKET)
+    queues             rx 128, tx 64 descriptors
+    sockets            4 (1 connected, 3 listening)
+    packets            rx 34, tx 38
+    payload bytes      rx 172, tx 290
+    resets             rx 7, tx 2, transport 0
+    credit             updates sent 0, requests sent 0
+    refused            by policy 0, no listener 0
+    interrupts         29 (MSI-X), tx ring full 0, rx dropped 0
+    
+    vsockd: virtio-vsock at PCI 0:3.0, MSI-X irq 256, guest CID 50, features 0x100000002 (stream + seqpacket), /dev/vsock ready
+ok    the driver reads guest CID 50 from the device
+ok    SEQPACKET was negotiated
+
+== 3. engine unit tests, on the QNX target
+    ok    wire header layout and round trip
+    ok    header checks reject bad packets
+    ok    credit arithmetic, including wrap-around
+    ok    stream connect, accept, data both ways
+    ok    connection refused and connect timeout
+    ok    credit window: sender stops, then resumes, 1 MiB intact
+    ok    seqpacket boundaries, empty message, truncation, EOR
+    ok    seqpacket refused when the device lacks it
+    ok    shutdown, end of stream, clean close
+    ok    close times out when the peer never answers
+    ok    peer reset, reconnect, transport reset
+    ok    backlog, type mismatch, port in use
+    ok    credit overflow, wrong CID, unknown connections
+    ok    full transmit ring queues control packets
+    
+    14 tests, 153 checks, 0 failed
+ok    all unit tests pass on QNX
+
+== 4. same source, both sides: QNX server, Linux client (stream and seqpacket)
+    stream text from the Linux build of vsock-echo.c
+ok    Linux client, QNX server, stream
+    a seqpacket message
+ok    Linux client, QNX server, seqpacket
+    vsock-echo: listening on vsock port 7200 (stream)
+    vsock-echo: connection from CID 2 port 4152973232
+    vsock-echo: listening on vsock port 7201 (seqpacket)
+    vsock-echo: connection from CID 2 port 4152973235
+ok    the QNX side sees the host as CID 2
+
+== 5. same source, both sides: Linux server, QNX client
+    from the QNX build of the same vsock-echo.c
+ok    QNX client, Linux server, stream
+
+== 6. host to QNX: round trips and bulk data
+    bench: guest CID 50, vsock port 5100 (stream) / 5101 (seqpacket)
+    round trip, 64 bytes each way:
+      vsock stream           p50    111.6 us   p99    303.2 us   p99.9    636.1 us   max     864.3 us   (5000 round trips)
+      vsock seqpacket        p50    102.1 us   p99    268.8 us   p99.9    462.2 us   max     664.3 us   (5000 round trips)
+    throughput, 256 MiB:
+      vsock stream           host->guest   1058.9 MiB/s   guest->host   1092.5 MiB/s
+ok    round trips measured
+ok    bulk data both ways, byte counts checked
+
+== 7. QNX to host: bulk data and round trips started by the guest
+    guest->host 268435456 bytes, host counted 268435456, 965.4 MiB/s
+    guest->host round trip, 5000 x 64 bytes: p50 103.3 us, p99 298.7 us, p99.9 708.0 us, max 903.7 us
+ok    256 MiB from QNX, counted by the host
+ok    guest-initiated round trips
+
+== 8. error paths
+    connect to CID 2 port 9: Connection refused
+    status 1
+ok    QNX connects to a host port nobody listens on: ECONNREFUSED
+    connect to CID 50 port 9: Connection reset by peer
+ok    host connects to a QNX port nobody listens on: the driver answers RST (Linux reports a refused vsock connect as ECONNRESET)
+    connect to CID 50 port 5100: Connection reset by peer
+ok    SEQPACKET connect to a STREAM listener is refused with RST
+    bind/listen: Address already in use
+    status 1
+ok    binding the agent's port again: EADDRINUSE
+    accept interrupted, process gone
+ok    a signal unblocks a blocked accept (resource manager unblock handler)
+
+== 9. an unmodified QNX binary on vsock: the stock curl, through LD_PRELOAD
+    -r-xr-xr-x  1 root root 307304 2026-12-11 22:25 /system/bin/curl
+    *   Trying 10.0.2.2:8000...
+    * Connected to 10.0.2.2 (10.0.2.2) port 8000
+    > GET /hello.txt HTTP/1.1
+    > Host: 10.0.2.2:8000
+    > User-Agent: curl/8.8.0
+    > Accept: */*
+    > 
+    * Request completely sent off
+    * HTTP 1.0, assume close after body
+    < HTTP/1.0 200 OK
+    < Server: SimpleHTTP/0.6 Python/3.12.3
+    < Date: Tue, 15 Dec 2026 03:54:49 GMT
+    < Content-type: text/plain
+    < Content-Length: 79
+    < Last-Modified: Tue, 15 Dec 2026 03:26:15 GMT
+    < 
+    { [79 bytes data]
+    * Closing connection
+    Hello, QNX. This file came from the Linux host over vsock, with no IP network.
+ok    curl's request answered by the host's HTTP server on vsock port 8000
+ok    the file arrived
+    CID 50 port 49169 - - [14/Dec/2026 21:54:49] "GET /hello.txt HTTP/1.1" 200 -
+
+== 10. files in and out over vsock (vsock-agent)
+    identical
+ok    3 MB in and back out, byte for byte
+
+21 passed, 0 failed

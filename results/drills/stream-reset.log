@@ -1,17 +1,17 @@
 # drill: the host end of a bulk stream dies mid-transfer; the QNX writer gets an error, then a new transfer works
-# date: 2026-12-15T03:34:50Z   commit: +changes
+# date: 2026-12-15T03:56:13Z   commit: +changes
 # host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
 
 == the VM sends 4 GiB to the host; the host receiver is killed after 2 s
     vsock-bench send: Broken pipe
-        1.89s real     0.15s user     0.00s system
+        1.91s real     0.17s user     0.00s system
     exit status 1
 ok    the blocked writer is told at once (ECONNRESET or EPIPE), it does not hang
 
 == a new receiver; the VM sends again
-    guest->host 104857600 bytes, host counted 104857600, 725.7 MiB/s
+    guest->host 104857600 bytes, host counted 104857600, 1473.6 MiB/s
 ok    a new connection works right away
-    resets             rx 23, tx 9, transport 0
+    resets             rx 19, tx 10, transport 0
     refused            by policy 0, no listener 0
 
 2 passed, 0 failed

@@ -1,37 +1,38 @@
 # drill: the host's receiver restarts while the QNX VM streams telemetry
-# date: 2026-12-15T03:29:46Z   commit: +changes
+# date: 2026-12-15T03:54:55Z   commit: +changes
 # host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
 
 == receiver runs 8 s
-    seq 25522 | 1 samples/s | rpm 1648 temp 83.2 C vib 0.215 g | late 1075 us (max 1075) | gaps 0 dups 0 conns 1
-    seq 28349 | 2815 samples/s | rpm 1313 temp 88.0 C vib 0.203 g | late 687 us (max 1439) | gaps 0 dups 0 conns 1
-    seq 28448 | 98 samples/s | rpm 1127 temp 88.0 C vib 0.214 g | late 450 us (max 1439) | gaps 0 dups 0 conns 1
-    seq 28545 | 97 samples/s | rpm 1100 temp 88.0 C vib 0.221 g | late 449 us (max 1439) | gaps 0 dups 0 conns 1
-    seq 28642 | 97 samples/s | rpm 1315 temp 87.9 C vib 0.228 g | late 494 us (max 1439) | gaps 0 dups 0 conns 1
-    seq 28744 | 102 samples/s | rpm 1528 temp 87.8 C vib 0.248 g | late 1158 us (max 1439) | gaps 0 dups 0 conns 1
-    seq 28850 | 106 samples/s | rpm 1840 temp 87.8 C vib 0.226 g | late 554 us (max 1439) | gaps 0 dups 0 conns 1
-    vsockhost: summary: received 3398 new samples, last stored 28919, resumed after 0, duplicates dropped 0, gaps 0, connections 1, wake-up late max 1439 us
+    seq 1 | 0 samples/s | rpm 1506 temp 82.0 C vib 0.200 g | late 1300 us (max 1300) | gaps 0 dups 0 conns 1
+    seq 2494 | 2064 samples/s | rpm 1077 temp 87.7 C vib 0.172 g | late 1252 us (max 7018) | gaps 0 dups 0 conns 1
+    seq 2594 | 472 samples/s | rpm 1270 temp 87.8 C vib 0.156 g | late 1089 us (max 7018) | gaps 0 dups 0 conns 1
+    seq 2694 | 100 samples/s | rpm 1488 temp 87.8 C vib 0.151 g | late 1205 us (max 7018) | gaps 0 dups 0 conns 1
+    seq 2794 | 100 samples/s | rpm 1764 temp 87.9 C vib 0.160 g | late 1319 us (max 7018) | gaps 0 dups 0 conns 1
+    seq 2894 | 100 samples/s | rpm 1903 temp 88.0 C vib 0.176 g | late 1254 us (max 7018) | gaps 0 dups 0 conns 1
+    seq 2994 | 100 samples/s | rpm 1824 temp 88.0 C vib 0.193 g | late 1298 us (max 7018) | gaps 0 dups 0 conns 1
+    seq 3095 | 100 samples/s | rpm 1654 temp 88.0 C vib 0.202 g | late 1188 us (max 7018) | gaps 0 dups 0 conns 1
+    vsockhost: summary: received 3138 new samples, last stored 3138, resumed after 0, duplicates dropped 0, gaps 0, connections 1, wake-up late max 7018 us
 
 == receiver is gone for 5 s; the VM keeps sampling and buffers
-    telemetry: produced 29247, acked by host 28911, waiting 336, reconnects 2, wake-up late 457 us (max 2649 us)  [host away, buffering]
-    telemetry: produced 29347, acked by host 28911, waiting 436, reconnects 2, wake-up late 471 us (max 2649 us)  [host away, buffering]
+    telemetry: produced 3507, acked by host 3131, waiting 376, reconnects 0, wake-up late 1296 us (max 7018 us)  [host away, buffering]
+    telemetry: produced 3607, acked by host 3131, waiting 476, reconnects 0, wake-up late 1288 us (max 7018 us)  [host away, buffering]
 ok    the VM notices and buffers
 
 == receiver starts again for 8 s, from what it had stored
-    seq 29657 | 662 samples/s | rpm 1572 temp 86.6 C vib 0.174 g | late 950 us (max 1584) | gaps 0 dups 8 conns 1
-    seq 29760 | 106 samples/s | rpm 1860 temp 86.4 C vib 0.152 g | late 452 us (max 1584) | gaps 0 dups 8 conns 1
-    seq 29857 | 100 samples/s | rpm 1872 temp 86.2 C vib 0.150 g | late 537 us (max 1584) | gaps 0 dups 8 conns 1
-    seq 29954 | 97 samples/s | rpm 1800 temp 86.0 C vib 0.153 g | late 459 us (max 1584) | gaps 0 dups 8 conns 1
-    seq 30051 | 97 samples/s | rpm 1561 temp 85.8 C vib 0.159 g | late 444 us (max 1584) | gaps 0 dups 8 conns 1
-    seq 30148 | 97 samples/s | rpm 1266 temp 85.5 C vib 0.169 g | late 451 us (max 1584) | gaps 0 dups 8 conns 1
-    seq 30245 | 97 samples/s | rpm 1153 temp 85.3 C vib 0.182 g | late 540 us (max 1584) | gaps 0 dups 8 conns 1
-    vsockhost: summary: received 1354 new samples, last stored 30273, resumed after 28919, duplicates dropped 8, gaps 0, connections 1, wake-up late max 1584 us
+    seq 3871 | 644 samples/s | rpm 1879 temp 87.6 C vib 0.178 g | late 1260 us (max 1587) | gaps 0 dups 7 conns 1
+    seq 3971 | 100 samples/s | rpm 1663 temp 87.5 C vib 0.174 g | late 1252 us (max 1587) | gaps 0 dups 7 conns 1
+    seq 4071 | 100 samples/s | rpm 1439 temp 87.4 C vib 0.183 g | late 1293 us (max 1587) | gaps 0 dups 7 conns 1
+    seq 4171 | 100 samples/s | rpm 1151 temp 87.2 C vib 0.197 g | late 1279 us (max 1587) | gaps 0 dups 7 conns 1
+    seq 4271 | 100 samples/s | rpm 1128 temp 87.1 C vib 0.209 g | late 1259 us (max 1587) | gaps 0 dups 7 conns 1
+    seq 4371 | 100 samples/s | rpm 1189 temp 86.9 C vib 0.210 g | late 1284 us (max 1587) | gaps 0 dups 7 conns 1
+    seq 4471 | 100 samples/s | rpm 1460 temp 86.7 C vib 0.199 g | late 1245 us (max 1587) | gaps 0 dups 7 conns 1
+    vsockhost: summary: received 1348 new samples, last stored 4486, resumed after 3138, duplicates dropped 7, gaps 0, connections 1, wake-up late max 1587 us
 ok    no sample missing after the restart
-    store: 4752 samples, 25522 to 30273, 0 breaks in the sequence
+    store: 4486 samples, 1 to 4486, 0 breaks in the sequence
 ok    the stored sequence is unbroken across the restart
-    telemetry: connected to host, sending from sample 25522
+    telemetry: connected to host, sending from sample 1
     telemetry: connection lost (Broken pipe); buffering and reconnecting
-    telemetry: connected to host, sending from sample 28912
+    telemetry: connected to host, sending from sample 3132
     telemetry: connection lost (Broken pipe); buffering and reconnecting
 
 3 passed, 0 failed
