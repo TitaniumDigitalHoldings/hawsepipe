@@ -229,11 +229,11 @@ from the QNX build of the same vsock-echo.c
 
 ## Step 5: Run an unmodified QNX binary over vsock
 
-The QNX image ships `curl`. It only knows TCP. With `libvsock` preloaded and one address mapped, it talks to the host over vsock without being rebuilt. On the host, start the small HTTP server that listens on vsock port 8000:
+The QNX image ships `curl`. It only knows TCP. With `libvsock` preloaded and one address mapped, it talks to the host over vsock without being rebuilt. On the host, start the small HTTP server that listens on vsock port 8000 and serves the repository's `tests/integration/www/`:
 
 ```console
-$ mkdir -p build/www && echo 'Hello, QNX. This file came from the Linux host over vsock, with no IP network.' > build/www/hello.txt
-$ python3 tests/integration/http_vsock_server.py 8000 build/www &
+$ cat tests/integration/www/hello.txt
+$ python3 tests/integration/http_vsock_server.py 8000 tests/integration/www &
 ```
 
 In the VM, `VSOCK_CONNECT` says: a TCP connect to 10.0.2.2:8000 goes to vsock CID 2, port 8000 instead:

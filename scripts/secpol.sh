@@ -33,7 +33,7 @@ generate)
   step "what the video does on this image (only what is allowed; the refusals are never played here)"
   show "$(printf 'uname -a\nifconfig | grep -E "^[a-z]|inet "\nvsockctl | head -5\nid\ngrep vsockd /data/vsockd.log | tail -2\nexit\n' |
     wsl.exe -d "$DISTRO" -u root -- timeout 20 "$(wslpath_of "$ROOT")/build/host/vsockhost" shell --cid "$VM_CID" 2>&1 | tr -d '\r')"
-  host_bg http8000 40 "python3 tests/integration/http_vsock_server.py 8000 build/www"
+  host_bg http8000 40 "python3 tests/integration/http_vsock_server.py 8000 tests/integration/www"
   sleep 2
   show "$(vrun 'LD_PRELOAD=/system/lib/libvsock.so VSOCK_CONNECT=10.0.2.2:8000=2:8000 curl -s http://10.0.2.2:8000/hello.txt')"
   host_bg_stop http8000
@@ -73,7 +73,7 @@ enforce)
   show "$out"
   expect "$out" "Permission denied" "listen on port 6000 from the wrong type: EACCES"
   step "allowed: what the video does, on this enforcing image"
-  host_bg http8000 40 "python3 tests/integration/http_vsock_server.py 8000 build/www"
+  host_bg http8000 40 "python3 tests/integration/http_vsock_server.py 8000 tests/integration/www"
   sleep 2
   out="$(vrun 'id; LD_PRELOAD=/system/lib/libvsock.so VSOCK_CONNECT=10.0.2.2:8000=2:8000 curl -s http://10.0.2.2:8000/hello.txt')"
   show "$out"

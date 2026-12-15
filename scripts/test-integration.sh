@@ -85,7 +85,7 @@ show "$out"
 expect "$out" "accept interrupted, process gone" "a signal unblocks a blocked accept (resource manager unblock handler)"
 
 step "9. an unmodified QNX binary on vsock: the stock curl, through LD_PRELOAD"
-host_bg http8000 60 "python3 tests/integration/http_vsock_server.py 8000 build/www"
+host_bg http8000 60 "python3 tests/integration/http_vsock_server.py 8000 tests/integration/www"
 sleep 2
 out="$(vrun 'ls -l /system/bin/curl; LD_PRELOAD=/system/lib/libvsock.so VSOCK_CONNECT=10.0.2.2:8000=2:8000 curl -sS -v http://10.0.2.2:8000/hello.txt 2>&1')"
 show "$out"
