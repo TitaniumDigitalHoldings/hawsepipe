@@ -1,5 +1,7 @@
 # Hawsepipe: vsock for QNX OS 8.0
 
+**Quick Start Guide (PDF):** [docs/QUICK-START-GUIDE.pdf](docs/QUICK-START-GUIDE.pdf), set up and run the demo on QNX OS 8.0, step by step.
+
 **A virtio-vsock driver for QNX OS 8.0 guests.** A QNX virtual machine on KVM or QEMU talks to its host over `socket(AF_VSOCK, ...)`, with no network card, no IP address and no network stack in the path. It ships as a QNX resource manager (`vsockd`), a socket library that gives programs `AF_VSOCK` (`libvsock`), an agent, a telemetry demo, and a host tool, all run under SLM and confined, port by port, by a QNX security policy.
 
 *A hawsepipe is the one sealed passage through a ship's hull: the anchor chain goes through it, the sea does not.*
