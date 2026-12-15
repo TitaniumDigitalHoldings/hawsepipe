@@ -1,4 +1,4 @@
-# bench: vsock against TCP over virtio-net, idle VM (BEFORE MSI-X and the notification and credit changes of commit 77086d0; kept for comparison)
+# bench: vsock against TCP over virtio-net, idle VM (BEFORE MSI-X and the notification and credit changes of commit b809de7; kept for comparison)
 # date: 2026-12-15T03:40:09Z   commit: +changes
 # host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
     QNX qnxvm-v 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

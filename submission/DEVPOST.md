@@ -1,4 +1,4 @@
-# Devpost submission text (final draft for the submitter)
+# Devpost submission text
 
 Fields in the order the Devpost form asks. Text in [BRACKETS] is filled in before submitting: the URLs exist only once the repository is public.
 
@@ -10,13 +10,13 @@ Hawsepipe
 
 - Main category: **Low-level Software** (a device driver for QNX OS 8.0: the virtio-vsock device, as a QNX resource manager).
 - Bonus: Best Use of QNX-specific Technologies (a resource manager with deferred replies, native message passing, interrupts as pulses, priority inheritance, the PCI server with MSI-X, a custom security-policy permission class checked per port, SLM, mkqnximage; each with its file in "Best use of QNX-specific technologies" below).
-- Best Codelab/Tutorial: the codelab "vsock on QNX 8.0: talk to your host with no network". Codelab URL: [CODELAB URL] (styled page; the Markdown twin is [REPO URL]/blob/main/docs/CODELAB.md).
+- Best Codelab/Tutorial: the codelab "vsock on QNX 8.0: talk to your host with no network". Codelab URL: https://titaniumdigitalholdings.github.io/hawsepipe/codelab/ (styled page; the Markdown twin is https://github.com/TitaniumDigitalHoldings/hawsepipe/blob/main/docs/CODELAB.md).
 
 ## Links
 
-- Repository: [REPO URL]
+- Repository: https://github.com/TitaniumDigitalHoldings/hawsepipe
 - Demo video (under 3:00): [VIDEO URL]
-- Codelab: [CODELAB URL]
+- Codelab: https://titaniumdigitalholdings.github.io/hawsepipe/codelab/
 
 ## Tagline
 

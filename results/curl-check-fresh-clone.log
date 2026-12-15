@@ -1,9 +1,9 @@
 # the QNX image's own curl, unmodified, over vsock (served from the repository's tests/integration/www/)
-# date: 2026-12-15T04:33:44Z   commit: cf48de2
+# date: 2026-12-15T04:33:44Z   commit: 5562e6b
 # host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
 
 == the file the host serves comes with the repository
-    c810457 Serve the curl test file from the repository (tests/integration/www), with a check from a fresh clone
+    fce9f2f Serve the curl test file from the repository (tests/integration/www), with a check from a fresh clone
     -rwxrwxrwx 1 root root 79 Dec 14 22:33 tests/integration/www/hello.txt
 ok    tests/integration/www/hello.txt is tracked
 
