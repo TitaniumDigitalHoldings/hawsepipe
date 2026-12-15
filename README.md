@@ -2,7 +2,7 @@
 
 **A virtio-vsock driver for QNX OS 8.0 guests.** A QNX virtual machine on KVM or QEMU talks to its host over `socket(AF_VSOCK, ...)`, with no network card, no IP address and no network stack in the path. It ships as a QNX resource manager (`vsockd`), a socket library that gives programs `AF_VSOCK` (`libvsock`), an agent, a telemetry demo, and a host tool, all run under SLM and confined, port by port, by a QNX security policy.
 
-*Working name. A hawsepipe is the one sealed passage through a ship's hull: the anchor chain goes through it, the sea does not.*
+*A hawsepipe is the one sealed passage through a ship's hull: the anchor chain goes through it, the sea does not.*
 
 AI disclosure: built with an AI-native process in which every change is reviewed and tested against real use.
 

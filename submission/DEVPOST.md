@@ -1,6 +1,6 @@
 # Devpost submission text (final draft for the submitter)
 
-Fields in the order the Devpost form asks. Text in [BRACKETS] is filled in before submitting: the URLs exist only once the repository is public. "Hawsepipe" is the working name; if it changes, change it here, in the README's title and in the codelab's links.
+Fields in the order the Devpost form asks. Text in [BRACKETS] is filled in before submitting: the URLs exist only once the repository is public.
 
 ## Name
 

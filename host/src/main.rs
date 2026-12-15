@@ -346,7 +346,7 @@ fn last_seq_in(store: &str) -> u64 {
 
 fn bar(v: f64, lo: f64, hi: f64, w: usize) -> String {
     let n = (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * w as f64).round() as usize;
-    format!("{}{}", "#".repeat(n), ".".repeat(w - n))
+    format!("{}{}", "\u{2588}".repeat(n), "\u{2591}".repeat(w - n))
 }
 
 fn cmd_listen(a: &Args) -> io::Result<()> {
@@ -469,20 +469,22 @@ fn draw(plain: bool, cid: u32, port: u32, last: &Option<Sample>, got: u64, store
     }
     let mut o = String::new();
     o.push_str("\x1b[H\x1b[2J");
-    o.push_str("\x1b[1m QNX OS 8.0 guest  ->  Linux host   over virtio-vsock, no IP network\x1b[0m\n");
-    o.push_str(&format!(" from CID {}   to host port {}   SEQPACKET, one sample per message\n\n", cid, port));
+    // At most about 60 columns, so it reads in half a screen too.
+    o.push_str("\x1b[1m QNX OS 8.0 guest -> Linux host, over vsock\x1b[0m\n");
+    o.push_str(&format!(" CID {} -> host port {}, no IP network\n", cid, port));
+    o.push_str(" SEQPACKET: one sample per message\n\n");
     if let Some(s) = last {
-        o.push_str(&format!("  sample      {:>10}        rate {:>6.0} /s\n", s.seq, rate));
-        o.push_str(&format!("  rpm         {:>10.0}   [{}]\n", s.rpm, bar(s.rpm, 1000.0, 2000.0, 30)));
-        o.push_str(&format!("  temp C      {:>10.1}   [{}]\n", s.temp_c, bar(s.temp_c, 70.0, 95.0, 30)));
-        o.push_str(&format!("  vibration g {:>10.3}   [{}]\n\n", s.vib_g, bar(s.vib_g, 0.0, 0.4, 30)));
-        o.push_str(&format!("  QNX periodic thread woke late by {} us now, {} us at most\n", s.late_us, late_max));
+        o.push_str(&format!("  sample  {:>9}     rate {:>5.0} /s\n\n", s.seq, rate));
+        o.push_str(&format!("  rpm     {:>9.0}  {}\n", s.rpm, bar(s.rpm, 1000.0, 2000.0, 26)));
+        o.push_str(&format!("  temp C  {:>9.1}  {}\n", s.temp_c, bar(s.temp_c, 70.0, 95.0, 26)));
+        o.push_str(&format!("  vib g   {:>9.3}  {}\n\n", s.vib_g, bar(s.vib_g, 0.0, 0.4, 26)));
+        o.push_str(&format!("  QNX sampler woke late by {} us\n\n", s.late_us));
     }
-    o.push_str(&format!(
-        "  stored {} new this run (store had {} before)   gaps \x1b[1m{}\x1b[0m   resent duplicates dropped {}   connections {}\n",
-        got, resumed, gaps, dups, conns
-    ));
-    let _ = stored;
+    o.push_str(&format!("  stored this run {:>9}\n", got));
+    o.push_str(&format!("  gaps            \x1b[1m{:>9}\x1b[0m\n", gaps));
+    o.push_str(&format!("  resent, dropped {:>9}\n", dups));
+    o.push_str(&format!("  connections     {:>9}\n", conns));
+    let _ = (stored, resumed, late_max);
     print!("{}", o);
     let _ = io::stdout().flush();
 }
