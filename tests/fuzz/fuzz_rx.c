@@ -38,6 +38,7 @@ static void t_put(void *ctx, const struct vs_hdr *h)
 	struct vs_hdr back;
 	(void)ctx;
 	/* everything we transmit must decode to what we meant */
+	memset(&back, 0, sizeof(back));
 	vs_hdr_encode(h, b);
 	vs_hdr_decode(b, &back);
 	if (memcmp(&back, h, sizeof(back)) != 0)

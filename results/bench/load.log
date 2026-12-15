@@ -1,7 +1,7 @@
 # bench: vsock against TCP under CPU load (4 round-robin threads at priority 10); QNX endpoint at priority 30
-# date: 2026-12-15T03:40:24Z   commit: +changes
+# date: 2026-12-15T03:50:24Z   commit: +changes
 # host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
-    vsock-bench: 4 spinning threads, round robin at priority 10, for 120 s
+    vsock-bench: 4 spinning threads, round robin at priority 10, for 900 s
     name               pid-tid     prio STATE         
     vsock-bench           86036-01  10r JOIN          
     vsock-bench           86036-02  10r REPLY         
@@ -10,41 +10,41 @@
     vsock-bench          331794-01  10r NANOSLEEP     
     vsock-bench          331794-02  10r RUNNING       
     vsock-bench          331794-03  10r RUNNING       
-    vsock-bench          331794-04  10r READY         
-    vsock-bench          331794-05  10r READY         
+    vsock-bench          331794-04  10r RUNNING       
+    vsock-bench          331794-05  10r RUNNING       
 
 == round trips of 64 bytes while the load runs
     bench: guest CID 50, vsock port 5100 (stream) / 5101 (seqpacket), TCP 192.168.122.50:5100
     round trip, 64 bytes each way:
-      vsock stream           p50    156.1 us   p99    707.2 us   p99.9   1503.6 us   max    2377.9 us   (20000 round trips)
+      vsock stream           p50     71.1 us   p99    198.7 us   p99.9    327.1 us   max     837.7 us   (20000 round trips)
              <25us        0  
-           25-50us        0  
-          50-100us      298  #
-         100-200us    15569  ########################################
-         200-400us     3719  ##########
-         400-800us      256  #
-         0.8-1.6ms      142  #
-         1.6-3.2ms       16  #
+           25-50us        5  #
+          50-100us    18241  ########################################
+         100-200us     1558  ####
+         200-400us      187  #
+         400-800us        7  #
+         0.8-1.6ms        2  #
+         1.6-3.2ms        0  
             >3.2ms        0  
-      vsock seqpacket        p50    145.1 us   p99    400.0 us   p99.9    979.2 us   max    2266.6 us   (20000 round trips)
+      vsock seqpacket        p50     69.1 us   p99    186.6 us   p99.9    308.0 us   max     882.3 us   (20000 round trips)
              <25us        0  
-           25-50us        0  
-          50-100us      487  ##
-         100-200us    16637  ########################################
-         200-400us     2677  #######
-         400-800us      152  #
-         0.8-1.6ms       42  #
-         1.6-3.2ms        5  #
+           25-50us       17  #
+          50-100us    18603  ########################################
+         100-200us     1218  ###
+         200-400us      155  #
+         400-800us        6  #
+         0.8-1.6ms        1  #
+         1.6-3.2ms        0  
             >3.2ms        0  
-      TCP over virtio-net    p50    100.0 us   p99    304.9 us   p99.9    941.0 us   max    1930.0 us   (20000 round trips)
+      TCP over virtio-net    p50     84.9 us   p99    239.7 us   p99.9    549.4 us   max     920.0 us   (20000 round trips)
              <25us        0  
            25-50us        0  
-          50-100us     9997  ########################################
-         100-200us     9415  ######################################
-         200-400us      455  ##
-         400-800us      106  #
-         0.8-1.6ms       25  #
-         1.6-3.2ms        2  #
+          50-100us    13576  ########################################
+         100-200us     6061  ##################
+         200-400us      327  #
+         400-800us       33  #
+         0.8-1.6ms        3  #
+         1.6-3.2ms        0  
             >3.2ms        0  
 ok    measured under load
 

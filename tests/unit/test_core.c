@@ -199,8 +199,13 @@ static void connect_pair(uint16_t type, uint32_t port, struct vs_sock **pa, stru
 
 static void t_header(void)
 {
-	struct vs_hdr h = {0x0102030405060708ull, 2, 0x11223344, 5000, 7, 2, VS_OP_RW, 3, 262144, 99}, g;
+	struct vs_hdr h, g;
 	uint8_t b[VS_HDR_LEN];
+	/* zero the padding too, so the two structs compare byte for byte */
+	memset(&h, 0, sizeof(h));
+	memset(&g, 0, sizeof(g));
+	h.src_cid = 0x0102030405060708ull, h.dst_cid = 2, h.src_port = 0x11223344, h.dst_port = 5000;
+	h.len = 7, h.type = 2, h.op = VS_OP_RW, h.flags = 3, h.buf_alloc = 262144, h.fwd_cnt = 99;
 	vs_hdr_encode(&h, b);
 	CHECK(b[0] == 0x08 && b[7] == 0x01);       /* src_cid, little-endian */
 	CHECK(b[8] == 2 && b[15] == 0);            /* dst_cid */

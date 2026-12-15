@@ -29,7 +29,7 @@ expect "$out" "TCP over virtio-net" "both transports measured"
 finish_log
 
 start_log "$ROOT/results/bench/load.log" "bench: vsock against TCP under CPU load (4 round-robin threads at priority 10); QNX endpoint at priority 30"
-vrun 'nohup vsock-bench hog 4 10 120 > /tmp/hog.log 2>&1 & sleep 1; cat /tmp/hog.log' >/dev/null
+vrun 'nohup vsock-bench hog 4 10 900 > /tmp/hog.log 2>&1 & sleep 1; cat /tmp/hog.log' >/dev/null
 show "$(vrun 'cat /tmp/hog.log; pidin -p vsock-bench -F "%N %I %p %J" | head -12')"
 step "round trips of 64 bytes while the load runs"
 out="$(host "$B --tcp $VM_IP:5100 --bytes 0")"

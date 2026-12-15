@@ -1,5 +1,5 @@
 # integration tests, VM booted with a network card
-# date: 2026-12-15T03:27:57Z   commit: +changes
+# date: 2026-12-15T03:53:44Z   commit: +changes
 # host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
 
 == 1. the VM is QNX OS 8.0, and what network it has
@@ -15,25 +15,24 @@
 ok    uname reports QNX 8.0.0
 
 == 2. the driver: device, features, SLM
-    vsockd pid 81933, up 176.064 s, interrupt pulse priority 21
+    vsockd pid 81933, up 212.718 s, interrupt pulse priority 21
     guest CID          50
     features           0x100000002 (VERSION_1, SEQPACKET)
     queues             rx 128, tx 64 descriptors
     sockets            4 (1 connected, 3 listening)
-    packets            rx 3621, tx 3643
-    payload bytes      rx 1407, tx 292945
-    resets             rx 119, tx 5, transport 0
-    credit             updates sent 69, requests sent 0
+    packets            rx 276480, tx 151340
+    payload bytes      rx 545071237, tx 544936560
+    resets             rx 150, tx 17, transport 0
+    credit             updates sent 8242, requests sent 464
     refused            by policy 0, no listener 0
-    interrupts         4415, tx ring full 0, rx dropped 0
+    interrupts         141127 (MSI-X), tx ring full 0, rx dropped 0
     
-    vsockd: virtio-vsock at PCI 0:4.0 irq 11, guest CID 50, features 0x100000002 (stream + seqpacket), /dev/vsock ready
+    vsockd: virtio-vsock at PCI 0:4.0, MSI-X irq 256, guest CID 50, features 0x100000002 (stream + seqpacket), /dev/vsock ready
 ok    the driver reads guest CID 50 from the device
 ok    SEQPACKET was negotiated
 
 == 3. engine unit tests, on the QNX target
-      FAIL tests/unit/test_core.c:215: memcmp(&h, &g, sizeof(h)) == 0
-    FAIL  wire header layout and round trip
+    ok    wire header layout and round trip
     ok    header checks reject bad packets
     ok    credit arithmetic, including wrap-around
     ok    stream connect, accept, data both ways
@@ -48,8 +47,8 @@ ok    SEQPACKET was negotiated
     ok    credit overflow, wrong CID, unknown connections
     ok    full transmit ring queues control packets
     
-    14 tests, 153 checks, 1 failed
-FAIL  all unit tests pass on QNX
+    14 tests, 153 checks, 0 failed
+ok    all unit tests pass on QNX
 
 == 4. same source, both sides: QNX server, Linux client (stream and seqpacket)
     stream text from the Linux build of vsock-echo.c
@@ -57,9 +56,9 @@ ok    Linux client, QNX server, stream
     a seqpacket message
 ok    Linux client, QNX server, seqpacket
     vsock-echo: listening on vsock port 7200 (stream)
-    vsock-echo: connection from CID 2 port 4152972604
+    vsock-echo: connection from CID 2 port 4152973146
     vsock-echo: listening on vsock port 7201 (seqpacket)
-    vsock-echo: connection from CID 2 port 4152972607
+    vsock-echo: connection from CID 2 port 4152973149
 ok    the QNX side sees the host as CID 2
 
 == 5. same source, both sides: Linux server, QNX client
@@ -69,16 +68,16 @@ ok    QNX client, Linux server, stream
 == 6. host to QNX: round trips and bulk data
     bench: guest CID 50, vsock port 5100 (stream) / 5101 (seqpacket)
     round trip, 64 bytes each way:
-      vsock stream           p50    204.2 us   p99    609.0 us   p99.9   1137.8 us   max    3130.1 us   (5000 round trips)
-      vsock seqpacket        p50    231.9 us   p99   1234.1 us   p99.9   3415.8 us   max    8018.7 us   (5000 round trips)
+      vsock stream           p50    119.4 us   p99    343.4 us   p99.9   1378.1 us   max    2596.3 us   (5000 round trips)
+      vsock seqpacket        p50    122.3 us   p99    408.2 us   p99.9   1204.6 us   max    1781.9 us   (5000 round trips)
     throughput, 256 MiB:
-      vsock stream           host->guest    606.2 MiB/s   guest->host    613.3 MiB/s
+      vsock stream           host->guest    847.8 MiB/s   guest->host    959.9 MiB/s
 ok    round trips measured
 ok    bulk data both ways, byte counts checked
 
 == 7. QNX to host: bulk data and round trips started by the guest
-    guest->host 268435456 bytes, host counted 268435456, 542.6 MiB/s
-    guest->host round trip, 5000 x 64 bytes: p50 221.8 us, p99 751.0 us, p99.9 1639.5 us, max 2146.5 us
+    guest->host 268435456 bytes, host counted 268435456, 948.3 MiB/s
+    guest->host round trip, 5000 x 64 bytes: p50 114.5 us, p99 311.2 us, p99.9 1765.3 us, max 2774.0 us
 ok    256 MiB from QNX, counted by the host
 ok    guest-initiated round trips
 
@@ -87,11 +86,9 @@ ok    guest-initiated round trips
     status 1
 ok    QNX connects to a host port nobody listens on: ECONNREFUSED
     connect to CID 50 port 9: Connection reset by peer
-    status 0
-FAIL  host connects to a QNX port nobody listens on: ECONNREFUSED
+ok    host connects to a QNX port nobody listens on: the driver answers RST (Linux reports a refused vsock connect as ECONNRESET)
     connect to CID 50 port 5100: Connection reset by peer
-    status 0
-FAIL  SEQPACKET connect to a STREAM listener is refused
+ok    SEQPACKET connect to a STREAM listener is refused with RST
     bind/listen: Address already in use
     status 1
 ok    binding the agent's port again: EADDRINUSE
@@ -111,7 +108,7 @@ ok    a signal unblocks a blocked accept (resource manager unblock handler)
     * HTTP 1.0, assume close after body
     < HTTP/1.0 200 OK
     < Server: SimpleHTTP/0.6 Python/3.12.3
-    < Date: Tue, 15 Dec 2026 03:28:16 GMT
+    < Date: Tue, 15 Dec 2026 03:54:00 GMT
     < Content-type: text/plain
     < Content-Length: 79
     < Last-Modified: Tue, 15 Dec 2026 03:26:15 GMT
@@ -121,10 +118,10 @@ ok    a signal unblocks a blocked accept (resource manager unblock handler)
     Hello, QNX. This file came from the Linux host over vsock, with no IP network.
 ok    curl's request answered by the host's HTTP server on vsock port 8000
 ok    the file arrived
-    CID 50 port 49281 - - [14/Dec/2026 21:28:16] "GET /hello.txt HTTP/1.1" 200 -
+    CID 50 port 49301 - - [14/Dec/2026 21:54:00] "GET /hello.txt HTTP/1.1" 200 -
 
 == 10. files in and out over vsock (vsock-agent)
     identical
 ok    3 MB in and back out, byte for byte
 
-17 passed, 3 failed
+20 passed, 0 failed
