@@ -135,13 +135,12 @@ static void teardown(void)
 	pump();
 	for (i = 0; i < 2; i++) {
 		struct vs_core *c = cs[i];
-		while (c->socks) {
-			struct vs_sock *s = c->socks;
-			/* free whatever is left without protocol traffic */
-			s->state = VS_S_INIT;
-			s->acc_head = NULL;
-			vs_close(s);
-		}
+		struct vs_sock *s;
+		/* free whatever is left without protocol traffic */
+		for (s = c->socks; s; s = s->next)
+			s->parent = NULL, s->acc_head = NULL, s->state = VS_S_INIT;
+		while (c->socks)
+			vs_close(c->socks);
 	}
 	while (WA.out_head) {
 		struct pkt *p = WA.out_head;

@@ -234,6 +234,20 @@ static void sock_free(struct vs_sock *s)
 	struct vs_core *c = s->core;
 	unmark(s);
 	free_rx(s);
+	if (s->parent) {
+		/* still in its listener's accept queue: take it out */
+		struct vs_sock *ls = s->parent, **pp, *prev = NULL;
+		for (pp = &ls->acc_head; *pp; prev = *pp, pp = &(*pp)->acc_next) {
+			if (*pp == s) {
+				*pp = s->acc_next;
+				if (ls->acc_tail == s)
+					ls->acc_tail = prev;
+				ls->acc_count--;
+				break;
+			}
+		}
+		s->parent = NULL;
+	}
 	if (s->prev)
 		s->prev->next = s->next;
 	else

@@ -1,0 +1,12 @@
+[package]
+name = "vsockhost"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Host side of the QNX OS 8.0 virtio-vsock driver: run commands in the VM, receive its telemetry, measure vsock against TCP"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false
