@@ -1,0 +1,48 @@
+# secpol: the secure image enforces qnx/image/hawsepipe.secpol; per-port vsock rules (VM booted with no network card)
+# date: 2026-12-15T03:57:39Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+
+== the policy in force, and each program's security type
+    policy id:cb2adfa7 (immutable)
+    
+      106509 vsockd             vsockd_t        
+      110611 vsock-agent        vsock_agent_t   
+      110612 vsock-bench        vsock_bench_t   
+      110613 vsock-telemetry    telemetry_t     
+      110614 sh                 vsock_agent_t   
+      126999 pidin              vsock_agent_t   
+      127001 grep               vsock_agent_t   
+    
+    enc0: flags=0 metric 0 mtu 1536
+    lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> metric 0 mtu 16384
+    pflog0: flags=0 metric 0 mtu 33152
+    pfsync0: flags=0 metric 0 mtu 1500
+    
+    vsockd: virtio-vsock at PCI 0:3.0, MSI-X irq 256, guest CID 50, features 0x100000002 (stream + seqpacket), /dev/vsock ready, per-port policy on
+ok    a policy is loaded and cannot be changed
+ok    vsockd checks every listen and connect against it
+ok    no network interface
+
+== allowed: telemetry_t connects to host port 5000, the telemetry flows
+    vsockhost: summary: received 589 new samples, last stored 589, resumed after 0, duplicates dropped 0, gaps 0, connections 1, wake-up late max 1197 us
+ok    the telemetry arrives
+
+== allowed: vsock_agent_t listens on port 5001 (every command here arrives through it)
+
+== refused: the agent's type connects to the host's telemetry port (5000)
+    connect to CID 2 port 5000: Permission denied
+    exit status 1
+ok    connect to port 5000 from the wrong type: EACCES
+
+== refused: the agent's type listens on a port it was not given (6000)
+    bind/listen: Permission denied
+    exit status 1
+ok    listen on port 6000 from the wrong type: EACCES
+
+== the driver's own account of it
+    vsockd: refused pid 172055: no vsock connect permission for port 5000
+    vsockd: refused pid 184343: no vsock listen permission for port 6000
+    refused            by policy 2, no listener 1
+ok    vsockd counted the refusals
+
+7 passed, 0 failed

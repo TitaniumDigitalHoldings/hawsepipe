@@ -1,0 +1,71 @@
+# secpol: recording the scenario with secpolgenerate (develop image)
+# date: 2026-12-15T03:56:48Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+
+== telemetry reaches the host (telemetry_t connects to host port 5000)
+    seq 471 | 100 samples/s | rpm 1408 temp 83.4 C vib 0.151 g | late 732 us (max 11709) | gaps 0 dups 0 conns 1
+    vsockhost: summary: received 559 new samples, last stored 559, resumed after 0, duplicates dropped 0, gaps 0, connections 1, wake-up late max 11709 us
+
+== commands through the agent (vsock_agent_t), as the tests and the video use them
+    QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+    enc0: flags=0 metric 0 mtu 1536
+    lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> metric 0 mtu 16384
+    pflog0: flags=0 metric 0 mtu 33152
+    pfsync0: flags=0 metric 0 mtu 1500
+    vsockd pid 217102, up 6.049 s, interrupt pulse priority 21
+    guest CID          50
+    features           0x100000002 (VERSION_1, SEQPACKET)
+      217102 vsockd             vsockd_t        
+      221204 vsock-agent        vsock_agent_t   
+      221205 vsock-bench        vsock_bench_t   
+      221206 vsock-telemetry    telemetry_t     
+      221207 sh                 vsock_agent_t   
+      262168 pidin              vsock_agent_t   
+      262169 grep               vsock_agent_t   
+    policy id:1
+    home
+    telemetry.log
+    var
+    vsock-agent.log
+    vsock-bench.log
+    vsockd.log
+    vsockd: virtio-vsock at PCI 0:3.0, MSI-X irq 256, guest CID 50, features 0x100000002 (stream + seqpacket), /dev/vsock ready, per-port policy on
+    Dec 15 03:56:57.051                     slm.131074                  low      0  slm: Component 'network-init': Retry waitfor action
+    telemetry: connection lost (Broken pipe); buffering and reconnecting
+    bench: guest CID 50, vsock port 5100 (stream) / 5101 (seqpacket)
+    round trip, 64 bytes each way:
+      vsock stream           p50    109.2 us   p99    302.6 us   p99.9    580.0 us   max     580.0 us   (200 round trips)
+      vsock seqpacket        p50    106.5 us   p99    251.3 us   p99.9    319.1 us   max     319.1 us   (200 round trips)
+    throughput, 1 MiB:
+      vsock stream           host->guest    720.4 MiB/s   guest->host    962.0 MiB/s
+
+== the policy the generator wrote
+    475 lines in results/secpol/generated.txt
+    38:type vsock_agent_t;
+    39:type vsock_bench_t;
+    40:type vsock_port_5000_t;
+    41:type vsock_port_5001_t;
+    42:type vsock_port_5100_t;
+    43:type vsock_port_5101_t;
+    44:type vsockd_t;
+    63:class vsock {
+    362:    channel_connect:slogger2_t,pci_server_t,devb_t,random_t,devc_con_t,pipe_t,io_sock_t,mqueue_t,vsockd_t
+    363:    settypeid:console_t,slm_t,slogger2_t,pci_server_t,devb_t,random_t,devc_con_t,pipe_t,dumper_t,devc_pty_t,io_sock_t,mqueue_t,vsockd_t,io_usb_t,fsevmgr_t,vsock_agent_t,vsock_bench_t,telemetry_t
+    400:    channel_connect:devb_t,vsockd_t
+    402:allow telemetry_t vsock_port_5000_t:vsock {
+    406:# === Rules for type vsock_agent_t ============
+    407:allow vsock_agent_t self:ability {
+    413:    channel_connect:devb_t,pipe_t,io_sock_t,vsockd_t
+    416:allow vsock_agent_t vsock_port_5001_t:vsock {
+    420:# === Rules for type vsock_bench_t ============
+    421:allow vsock_bench_t self:ability {
+    425:    channel_connect:devb_t,io_sock_t,vsockd_t
+    428:allow vsock_bench_t vsock_port_5100_t:vsock {
+    431:allow vsock_bench_t vsock_port_5101_t:vsock {
+    435:# === Rules for type vsockd_t ============
+    436:allow_attach vsockd_t {
+    437:    /dev/vsock
+    439:allow vsockd_t self:ability {
+    475:# mount_point ... /dev/vsock;
+
+0 passed, 0 failed
