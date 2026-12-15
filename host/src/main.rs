@@ -326,11 +326,18 @@ fn cmd_listen(a: &Args) -> io::Result<()> {
         set_rcv_timeout(&l, Duration::from_millis(500));
         let (mut c, cid, cport) = match vs_accept(&l) {
             Ok(x) => x,
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut => continue,
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut || e.kind() == io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
         };
         conns += 1;
         eprintln!("vsockhost: telemetry connection from CID {} port {} (connection {})", cid, cport, conns);
+        if let Some(b) = a.get("buffer").and_then(|v| v.parse::<u64>().ok()) {
+            // A small receive buffer: the VM runs out of credit sooner (credit drill).
+            unsafe {
+                setsockopt(c.as_raw_fd(), AF_VSOCK, 0, &b as *const u64 as *const c_void, 8);
+            }
+            eprintln!("vsockhost: receive buffer set to {} bytes", b);
+        }
         set_rcv_timeout(&c, Duration::from_millis(100));
         let mut buf = vec![0u8; 4096];
         let mut last_ack = Instant::now();
@@ -351,7 +358,9 @@ fn cmd_listen(a: &Args) -> io::Result<()> {
                         if smp.seq <= stored {
                             dups += 1; // sent again after a reconnect; already stored
                         } else {
-                            if smp.seq != stored + 1 {
+                            // A fresh store starts wherever the VM's unacknowledged
+                            // samples start; after that, every number must follow.
+                            if !(stored == 0 && got == 0) && smp.seq != stored + 1 {
                                 gaps += smp.seq - stored - 1;
                             }
                             writeln!(out, "{}", s)?;
@@ -363,7 +372,7 @@ fn cmd_listen(a: &Args) -> io::Result<()> {
                         }
                     }
                 }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut => {}
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut || e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) => {
                     eprintln!("vsockhost: telemetry connection lost: {}", e);
                     break;
@@ -663,7 +672,7 @@ fn main() {
     if argv.is_empty() {
         usage();
     }
-    let a = parse_args(&argv[1..], &["cid", "port", "store", "seconds", "timeout", "vport", "tcp", "count", "size", "bytes"]);
+    let a = parse_args(&argv[1..], &["cid", "port", "store", "seconds", "timeout", "vport", "tcp", "count", "size", "bytes", "buffer"]);
     let cid = a.num("cid", 50) as u32;
     let r: io::Result<i32> = match argv[0].as_str() {
         "run" => {

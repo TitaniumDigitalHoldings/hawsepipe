@@ -1,0 +1,67 @@
+# drill: vsockd is killed (SIGKILL) while the QNX VM streams telemetry; SLM restarts it
+# date: 2026-12-15T03:33:54Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+
+== before: the driver's process
+         pid name               STATE         
+      790541 vsockd             RECEIVE       
+      790541 vsockd             INTR          
+    vsockd pid 790541, up 213.835 s, interrupt pulse priority 21
+    guest CID          50
+
+== kill -9 vsockd (this very command travels over the driver it kills)
+    (sent; no answer, as expected)
+
+== after: SLM has started a new vsockd; the agent and the telemetry reconnected by themselves
+         pid name               STATE         
+      913421 vsockd             RECEIVE       
+      913421 vsockd             INTR          
+    vsockd pid 913421, up 4.169 s, interrupt pulse priority 21
+    guest CID          50
+    
+    Dec 15 03:33:44.143                      slm.16386                  low      0  slm: Component 'vsockd' (pid 790541) died
+    Dec 15 03:33:44.143                      slm.16386                 high      0  slm: Component 'vsockd' (pid 790541) terminated by uncaught signal 9
+    Dec 15 03:33:44.154                      slm.16386                  low      0  slm: Component 'vsockd': repair restart
+    Dec 15 03:33:44.155                      slm.16386                  low      0  slm: Component 'vsockd': Spawned process with pid 913421
+    
+    telemetry: connected to host, sending from sample 33105
+    telemetry: connection lost (Bad file descriptor); buffering and reconnecting
+    telemetry: connected to host, sending from sample 52768
+    vsockd pid before 790541, after 913421
+ok    a new vsockd process is running
+ok    SLM saw the driver die
+ok    SLM started it again
+
+== the receiver's view
+    seq 33105 | 0 samples/s | rpm 1258 temp 77.5 C vib 0.215 g | late 441 us (max 441) | gaps 0 dups 0 conns 1
+    seq 37617 | 3876 samples/s | rpm 1256 temp 81.8 C vib 0.188 g | late 471 us (max 1591) | gaps 0vsockhost: telemetry connection closed by the VM
+    vsockhost: telemetry connection from CID 50 port 49152 (connection 2)
+    conns 1
+    seq 46989 | 4577 samples/s | rpm 1836 temp 76.0 C vib 0.219 g | late 480 us (max 2771) | gaps 0 dups 0 conns 1
+    seq 51766 | 4764 samples/s | rpm 1149 temp 86.1 C vib 0.186 g | late 482 us (max 2771) | gaps 0 dups 0 conns 1
+    seq 52634 | 1498 samples/s | rpm 1180 temp 87.6 C vib 0.201 g | late 438 us (max 2771) | gaps 0 dups 0 conns 1
+    seq 52731 | 97 samples/s | rpm 1128 temp 87.7 C vib 0.203 g | late 422 us (max 2771) | gaps 0 dups 0 conns 1
+    seq 52776 | 97 samples/s | rpm 1110 temp 87.7 C vib 0.183 g | late 443 us (max 2771) | gaps 0 dups 1 conns 2
+    seq 52885 | 97 samples/s | rpm 1300 temp 87.8 C vib 0.247 g | late 457 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 52983 | 97 samples/s | rpm 1555 temp 87.9 C vib 0.247 g | late 430 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53081 | 97 samples/s | rpm 1829 temp 87.9 C vib 0.241 g | late 423 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53185 | 98 samples/s | rpm 1873 temp 88.0 C vib 0.217 g | late 520 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53291 | 105 samples/s | rpm 1816 temp 88.0 C vib 0.190 g | late 491 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53397 | 105 samples/s | rpm 1505 temp 88.0 C vib 0.199 g | late 582 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53503 | 105 samples/s | rpm 1272 temp 88.0 C vib 0.201 g | late 504 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53601 | 104 samples/s | rpm 1080 temp 88.0 C vib 0.198 g | late 408 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53698 | 97 samples/s | rpm 1169 temp 87.9 C vib 0.195 g | late 434 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53795 | 97 samples/s | rpm 1324 temp 87.9 C vib 0.192 g | late 423 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53892 | 97 samples/s | rpm 1590 temp 87.8 C vib 0.190 g | late 453 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 53990 | 97 samples/s | rpm 1847 temp 87.8 C vib 0.182 g | late 416 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 54088 | 97 samples/s | rpm 1869 temp 87.7 C vib 0.177 g | late 451 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 54186 | 97 samples/s | rpm 1820 temp 87.5 C vib 0.176 g | late 427 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 54284 | 97 samples/s | rpm 1546 temp 87.4 C vib 0.181 g | late 454 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 54382 | 97 samples/s | rpm 1287 temp 87.3 C vib 0.191 g | late 432 us (max 2771) | gaps 0 dups 9 conns 2
+    seq 54480 | 97 samples/s | rpm 1145 temp 87.2 C vib 0.204 g | late 459 us (max 2771) | gaps 0 dups 9 conns 2
+    vsockhost: summary: received 21390 new samples, last stored 54494, resumed after 0, duplicates dropped 9, gaps 0, connections 2, wake-up late max 2771 us
+ok    no telemetry sample lost across the driver restart
+    store: 21390 samples, 33105 to 54494, 0 breaks in the sequence
+ok    the stored sequence is unbroken
+
+5 passed, 0 failed

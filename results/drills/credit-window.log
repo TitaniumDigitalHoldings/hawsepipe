@@ -1,0 +1,49 @@
+# drill: the host stops reading; the VM's sender runs out of credit and waits, then catches up
+# date: 2026-12-15T03:35:56Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+
+== before the pause
+    payload bytes      rx 5714, tx 2067077164
+    credit             updates sent 542, requests sent 6824
+    telemetry: produced 64370, acked by host 64366, waiting 4, reconnects 11, wake-up late 468 us (max 2771 us)
+
+== the host receiver is stopped (SIGSTOP) for 8 s: it reads nothing and acknowledges nothing
+    payload bytes      rx 5949, tx 2067087617
+    credit             updates sent 546, requests sent 6825
+    telemetry: produced 65170, acked by host 64487, waiting 683, reconnects 11, wake-up late 473 us (max 2771 us)
+    telemetry: produced 65272, acked by host 64487, waiting 785, reconnects 11, wake-up late 982 us (max 2771 us)
+    
+    threads of vsock-telemetry (a writer waiting for credit is REPLY-blocked on vsockd):
+    pid-tid     STATE          Blocked                     
+       86037-01 REPLY          913421                      
+       86037-02 NANOSLEEP                                  
+       86037-03 NANOSLEEP                                  
+       86037-04 REPLY          913421                      
+ok    the sender is blocked in send(), waiting for credit, with no error and no busy loop
+
+== the receiver resumes
+    telemetry: produced 65672, acked by host 65671, waiting 1, reconnects 11, wake-up late 462 us (max 2771 us)
+    seq 62585 | 0 samples/s | rpm 1112 temp 81.3 C vib 0.221 g | late 490 us (max 490) | gaps 0 dups 0 conns 1
+    seq 64125 | 1483 samples/s | rpm 1641 temp 85.6 C vib 0.234 g | late 445 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 64223 | 98 samples/s | rpm 1363 temp 85.8 C vib 0.242 g | late 447 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 64322 | 99 samples/s | rpm 1187 temp 86.1 C vib 0.242 g | late 458 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 64421 | 99 samples/s | rpm 1073 temp 86.3 C vib 0.234 g | late 448 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 64487 | 2 samples/s | rpm 1139 temp 86.4 C vib 0.152 g | late 532 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 65410 | 919 samples/s | rpm 1200 temp 87.8 C vib 0.242 g | late 457 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 65510 | 99 samples/s | rpm 1482 temp 87.8 C vib 0.226 g | late 442 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 65610 | 99 samples/s | rpm 1696 temp 87.9 C vib 0.205 g | late 507 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 65710 | 99 samples/s | rpm 1915 temp 88.0 C vib 0.189 g | late 460 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 65809 | 98 samples/s | rpm 1842 temp 88.0 C vib 0.186 g | late 469 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 65910 | 100 samples/s | rpm 1688 temp 88.0 C vib 0.191 g | late 490 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 66011 | 101 samples/s | rpm 1389 temp 88.0 C vib 0.206 g | late 483 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 66112 | 101 samples/s | rpm 1167 temp 88.0 C vib 0.215 g | late 489 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 66213 | 100 samples/s | rpm 1115 temp 88.0 C vib 0.209 g | late 466 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 66314 | 101 samples/s | rpm 1204 temp 87.9 C vib 0.188 g | late 571 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 66412 | 98 samples/s | rpm 1501 temp 87.9 C vib 0.178 g | late 421 us (max 1631) | gaps 0 dups 0 conns 1
+    seq 66509 | 97 samples/s | rpm 1702 temp 87.8 C vib 0.176 g | late 420 us (max 1631) | gaps 0 dups 0 conns 1
+    vsockhost: summary: received 3962 new samples, last stored 66546, resumed after 0, duplicates dropped 0, gaps 0, connections 1, wake-up late max 1631 us
+ok    every sample arrived after the stall
+    store: 3962 samples, 62585 to 66546, 0 breaks in the sequence
+ok    the stored sequence is unbroken
+
+3 passed, 0 failed

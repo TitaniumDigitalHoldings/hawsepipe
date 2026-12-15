@@ -68,13 +68,15 @@ static int read_all(int fd, void *p, size_t n)
 	return 0;
 }
 
+static int g_policy = SCHED_FIFO;
+
 static void set_prio(pthread_attr_t *a)
 {
 	struct sched_param sp;
 	if (!g_prio)
 		return;
 	pthread_attr_setinheritsched(a, PTHREAD_EXPLICIT_SCHED);
-	pthread_attr_setschedpolicy(a, SCHED_FIFO);
+	pthread_attr_setschedpolicy(a, g_policy);
 	memset(&sp, 0, sizeof(sp));
 	sp.sched_priority = g_prio;
 	pthread_attr_setschedparam(a, &sp);
@@ -341,11 +343,12 @@ static int hogs(int n, int prio, int seconds)
 	if (n > 64)
 		n = 64;
 	g_prio = prio;
+	g_policy = SCHED_RR; /* round robin: load that shares the CPU with its own priority */
 	pthread_attr_init(&a);
 	set_prio(&a);
 	for (i = 0; i < n; i++)
 		pthread_create(&t[i], &a, hog, NULL);
-	printf("vsock-bench: %d spinning threads at priority %d for %d s\n", n, prio, seconds);
+	printf("vsock-bench: %d spinning threads, round robin at priority %d, for %d s\n", n, prio, seconds);
 	fflush(stdout);
 	sleep((unsigned)seconds);
 	hog_stop = 1;
