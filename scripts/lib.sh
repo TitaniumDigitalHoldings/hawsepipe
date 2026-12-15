@@ -10,7 +10,7 @@ start_log() {
   mkdir -p "$ROOT/build/scratch"
   {
     echo "# $2"
-    echo "# date: $(date -u +%Y-%m-%dT%H:%M:%SZ)   commit: $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet || echo '+changes')"
+    echo "# date: $(date -u +%Y-%m-%dT%H:%M:%SZ)   commit: $(git -C "$(cygpath -m "$ROOT")" rev-parse --short HEAD)$(git -C "$(cygpath -m "$ROOT")" diff --quiet || echo '+changes')"
     echo "# host: $(wsl_root 'uname -sr' | tr -d '\r'), QEMU $(wsl_root 'qemu-system-x86_64 --version | head -1 | sed "s/.*version //"' | tr -d '\r'), vhost-vsock-pci guest CID $VM_CID"
   } >"$LOGFILE"
   cat "$LOGFILE"
