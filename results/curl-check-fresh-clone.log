@@ -1,0 +1,20 @@
+# the QNX image's own curl, unmodified, over vsock (served from the repository's tests/integration/www/)
+# date: 2026-12-15T04:33:44Z   commit: cf48de2
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+
+== the file the host serves comes with the repository
+    c810457 Serve the curl test file from the repository (tests/integration/www), with a check from a fresh clone
+    -rwxrwxrwx 1 root root 79 Dec 14 22:33 tests/integration/www/hello.txt
+ok    tests/integration/www/hello.txt is tracked
+
+== curl in the VM, its connect mapped onto vsock
+    -r-xr-xr-x  1 root root 307304 2026-12-11 22:25 /system/bin/curl
+    Hello, QNX. This file came from the Linux host over vsock, with no IP network.
+    
+    HTTP 200
+ok    the host's HTTP server answered 200
+ok    the file arrived
+    CID 50 port 49545 - - [14/Dec/2026 22:33:48] "GET /hello.txt HTTP/1.1" 200 -
+ok    the server saw the request from CID 50
+
+4 passed, 0 failed
