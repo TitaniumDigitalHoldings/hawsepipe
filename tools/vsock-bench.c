@@ -136,7 +136,11 @@ struct lst {
 	int fd;
 	int seq;
 	const char *what;
+	unsigned port;
 };
+
+static int vs_listen(unsigned port, int type);
+static int tcp_listen(unsigned port);
 
 static void *accept_thread(void *arg)
 {
@@ -149,7 +153,14 @@ static void *accept_thread(void *arg)
 			if (errno == EINTR)
 				continue;
 			fprintf(stderr, "vsock-bench: accept (%s): %s\n", l->what, strerror(errno));
-			sleep(1);
+			/* the driver went away (SLM restarts it): listen again */
+			close(l->fd);
+			do {
+				usleep(200000);
+				l->fd = strcmp(l->what, "tcp") == 0 ? tcp_listen(l->port)
+				                                     : vs_listen(l->port, l->seq ? SOCK_SEQPACKET : SOCK_STREAM);
+			} while (l->fd < 0);
+			fprintf(stderr, "vsock-bench: listening again on %s port %u\n", l->what, l->port);
 			continue;
 		}
 		if (!l->seq && strcmp(l->what, "tcp") == 0) {
@@ -216,15 +227,15 @@ static int serve(int argc, char **argv)
 			tport = (unsigned)atoi(optarg);
 	}
 	if ((l[n].fd = vs_listen(vport, SOCK_STREAM)) >= 0)
-		l[n].seq = 0, l[n].what = "vsock stream", n++;
+		l[n].seq = 0, l[n].what = "vsock stream", l[n].port = vport, n++;
 	else
 		fprintf(stderr, "vsock-bench: vsock stream port %u: %s\n", vport, strerror(errno));
 	if ((l[n].fd = vs_listen(vport + 1, SOCK_SEQPACKET)) >= 0)
-		l[n].seq = 1, l[n].what = "vsock seqpacket", n++;
+		l[n].seq = 1, l[n].what = "vsock seqpacket", l[n].port = vport + 1, n++;
 	else
 		fprintf(stderr, "vsock-bench: vsock seqpacket port %u: %s\n", vport + 1, strerror(errno));
 	if (tport && (l[n].fd = tcp_listen(tport)) >= 0)
-		l[n].seq = 0, l[n].what = "tcp", n++;
+		l[n].seq = 0, l[n].what = "tcp", l[n].port = tport, n++;
 	else if (tport)
 		fprintf(stderr, "vsock-bench: tcp port %u: %s (no network?)\n", tport, strerror(errno));
 	if (n == 0)

@@ -1,0 +1,53 @@
+# bench: vsock against TCP over virtio-net, idle VM
+# date: 2026-12-15T03:40:09Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+    QNX qnxvm-v 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+    CPUs: 4
+    name               prio
+    vsockd              10r
+    vsockd             254i
+    name               pid-tid     prio
+    vsock-bench           86036-01  10r
+    vsock-bench           86036-02  10r
+    vsock-bench           86036-03  10r
+    vsock-bench           86036-04  10r
+
+== round trips of 64 bytes, then 512 MiB each way; QNX endpoint threads at priority 30
+    bench: guest CID 50, vsock port 5100 (stream) / 5101 (seqpacket), TCP 192.168.122.50:5100
+    round trip, 64 bytes each way:
+      vsock stream           p50    189.3 us   p99    368.0 us   p99.9    627.3 us   max    1116.5 us   (20000 round trips)
+             <25us        0  
+           25-50us        0  
+          50-100us       33  #
+         100-200us    13643  ########################################
+         200-400us     6199  ###################
+         400-800us      121  #
+         0.8-1.6ms        4  #
+         1.6-3.2ms        0  
+            >3.2ms        0  
+      vsock seqpacket        p50    189.3 us   p99    378.2 us   p99.9    807.7 us   max    2138.1 us   (20000 round trips)
+             <25us        0  
+           25-50us        0  
+          50-100us       57  #
+         100-200us    13503  ########################################
+         200-400us     6292  ###################
+         400-800us      128  #
+         0.8-1.6ms       18  #
+         1.6-3.2ms        2  #
+            >3.2ms        0  
+      TCP over virtio-net    p50    107.1 us   p99    315.7 us   p99.9    603.0 us   max    1400.9 us   (20000 round trips)
+             <25us        0  
+           25-50us        0  
+          50-100us     8241  ################################
+         100-200us    10332  ########################################
+         200-400us     1351  ######
+         400-800us       73  #
+         0.8-1.6ms        3  #
+         1.6-3.2ms        0  
+            >3.2ms        0  
+    throughput, 512 MiB:
+      vsock stream           host->guest    701.9 MiB/s   guest->host    728.8 MiB/s
+      TCP over virtio-net    host->guest    976.7 MiB/s   guest->host    943.6 MiB/s
+ok    both transports measured
+
+1 passed, 0 failed

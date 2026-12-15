@@ -106,7 +106,7 @@ int virtio_pci_open(struct virtio_dev *d, unsigned virtio_id, unsigned index, ch
 	pci_ba_t ba[7];
 	int_t nba = 7;
 	int_t nirq = 1;
-	pci_irq_t irq[1];
+	pci_irq_t irq[8];
 	pci_cmd_t cmd, newcmd;
 	unsigned found = 0, i;
 	uint8_t ptr;
@@ -145,9 +145,6 @@ int virtio_pci_open(struct virtio_dev *d, unsigned virtio_id, unsigned index, ch
 		seterr(err, errlen, "pci_device_read_ba: %s", pci_strerror(perr));
 		return -1;
 	}
-	perr = pci_device_read_irq(d->hdl, &nirq, irq);
-	if (perr == PCI_ERR_OK && nirq > 0)
-		d->irq = irq[0];
 
 	/* Walk the capability list for the virtio structures (4.1.4). */
 	if (pci_device_cfg_rd16(bdf, 0x06, &status) != PCI_ERR_OK || !(status & 0x10)) {
@@ -198,6 +195,55 @@ int virtio_pci_open(struct virtio_dev *d, unsigned virtio_id, unsigned index, ch
 		       (void *)d->common, (void *)d->isr, (void *)d->devcfg, (void *)d->notify_base);
 		return -1;
 	}
+	/*
+	 * MSI-X if the device has it (4.1.4.3; QNX libpci cap_msix): one vector
+	 * for the configuration change and all three queues. An edge-triggered
+	 * message needs no ISR read (a trap to the hypervisor on every
+	 * interrupt) and is never shared. INTx stays the fallback.
+	 */
+	/* libpci loads its capability modules from here (the image keeps them
+	 * in the boot file system) */
+	setenv("PCI_CAP_MODULE_DIR", "/proc/boot", 0);
+	if (!getenv("VSOCKD_NO_MSIX")) {
+		int_t ci = pci_device_find_capid(bdf, CAPID_MSIX);
+		pci_cap_t cap = NULL;
+		pci_err_t e = PCI_ERR_OK;
+		const char *step = "no MSI-X capability";
+		if (ci >= 0) {
+			step = "pci_device_read_cap";
+			e = pci_device_read_cap(bdf, &cap, (uint_t)ci);
+			if (e == PCI_ERR_OK && cap) {
+				step = "cap_msix_set_nirq";
+				/* ask for every vector the device has; queues all use vector 0 */
+				uint_t n = cap_msix_get_nirq(cap);
+				e = cap_msix_set_nirq(d->hdl, cap, n ? n : 1);
+			}
+			if (e == PCI_ERR_OK && cap) {
+				step = "pci_device_cfg_cap_enable";
+				e = pci_device_cfg_cap_enable(d->hdl, pci_reqType_e_MANDATORY, cap);
+			}
+			if (e == PCI_ERR_OK && cap) {
+				step = "pci_device_read_irq";
+				nirq = (int_t)(sizeof(irq) / sizeof(irq[0]));
+				e = pci_device_read_irq(d->hdl, &nirq, irq);
+				if (e == PCI_ERR_OK && nirq > 0) {
+					d->irq = irq[0];
+					d->msix = 1;
+					d->msix_cap = cap;
+					cap_msix_unmask_irq_all(d->hdl, cap);
+				}
+			}
+		}
+		if (!d->msix)
+			fprintf(stderr, "vsockd: MSI-X not used (%s: %s); legacy INTx\n", step,
+			        e == PCI_ERR_OK ? "-" : pci_strerror(e));
+	}
+	if (!d->msix) {
+		nirq = 1;
+		perr = pci_device_read_irq(d->hdl, &nirq, irq);
+		if (perr == PCI_ERR_OK && nirq > 0)
+			d->irq = irq[0];
+	}
 	return 0;
 }
 
@@ -234,6 +280,11 @@ int virtio_reset(struct virtio_dev *d)
 		return -1;
 	virtio_set_status(d, VS_STATUS_ACKNOWLEDGE);
 	virtio_set_status(d, VS_STATUS_DRIVER);
+	if (d->msix) {
+		wr16(d->common, CC_CONFIG_MSIX_VECTOR, 0);
+		if (rd16(d->common, CC_CONFIG_MSIX_VECTOR) != 0)
+			return -1;
+	}
 	return 0;
 }
 
@@ -335,7 +386,16 @@ int virtio_vq_setup(struct virtio_dev *d, struct vq *q, unsigned index, uint16_t
 	q->nfree = size;
 
 	wr16(d->common, CC_QUEUE_SIZE, size);
-	wr16(d->common, CC_QUEUE_MSIX_VECTOR, VIRTIO_MSI_NO_VECTOR);
+	if (d->msix) {
+		/* 4.1.5.1.2: map the queue to vector 0; the device answers NO_VECTOR if it cannot */
+		wr16(d->common, CC_QUEUE_MSIX_VECTOR, 0);
+		if (rd16(d->common, CC_QUEUE_MSIX_VECTOR) != 0) {
+			seterr(err, errlen, "queue %u refused MSI-X vector 0 (set VSOCKD_NO_MSIX=1 for INTx)", index);
+			return -1;
+		}
+	} else {
+		wr16(d->common, CC_QUEUE_MSIX_VECTOR, VIRTIO_MSI_NO_VECTOR);
+	}
 	wr64(d->common, CC_QUEUE_DESC, q->ring_pa);
 	wr64(d->common, CC_QUEUE_DRIVER, q->ring_pa + desc_sz);
 	wr64(d->common, CC_QUEUE_DEVICE, q->ring_pa + used_off);
@@ -401,8 +461,22 @@ int vq_used_next(struct vq *q, uint16_t *id, uint32_t *len)
 
 void vq_notify(struct vq *q)
 {
-	__atomic_thread_fence(__ATOMIC_SEQ_CST); /* the index is visible before the notification */
+	__atomic_thread_fence(__ATOMIC_SEQ_CST); /* the index is visible before we look at the flags */
+	/* 2.7.10: with used->flags == VRING_USED_F_NO_NOTIFY (1) the device is
+	 * already working through the ring; the driver should not notify. */
+	if (*(volatile uint16_t *)q->used & 1u) {
+		q->notify_skipped++;
+		return;
+	}
 	*q->notify = (uint16_t)q->index;
+	q->notified++;
+}
+
+void vq_interrupts(struct vq *q, int on)
+{
+	/* 2.7.7: VRING_AVAIL_F_NO_INTERRUPT (1) asks the device not to interrupt */
+	q->avail[0] = on ? 0 : 1;
+	__atomic_thread_fence(__ATOMIC_SEQ_CST);
 }
 
 uint8_t virtio_isr(struct virtio_dev *d)

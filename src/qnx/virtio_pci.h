@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <pci/pci.h>
+#include <pci/cap_msix.h>
 
 #define VIRTIO_VENDOR 0x1af4
 #define VIRTIO_ID_VSOCK 19
@@ -53,6 +54,7 @@ struct vq {
 	/* transmit: free descriptors */
 	uint16_t *free_ids;
 	unsigned nfree;
+	uint64_t notified, notify_skipped;
 };
 
 struct virtio_dev {
@@ -64,6 +66,8 @@ struct virtio_dev {
 	volatile uint8_t *notify_base;
 	uint32_t notify_mult;
 	int irq;
+	int msix;                          /* 1: one MSI-X vector; 0: legacy INTx */
+	pci_cap_t msix_cap;
 	uint64_t features;                 /* negotiated */
 	uint64_t offered;                  /* what the device offered */
 };
@@ -92,6 +96,7 @@ void vq_tx_submit(struct vq *q, uint16_t id, uint32_t len);
 /* Used ring: returns 1 and fills id/len for each new completion. */
 int vq_used_next(struct vq *q, uint16_t *id, uint32_t *len);
 void vq_notify(struct vq *q);
+void vq_interrupts(struct vq *q, int on);
 /* Read and clear the ISR status (legacy INTx). */
 uint8_t virtio_isr(struct virtio_dev *d);
 

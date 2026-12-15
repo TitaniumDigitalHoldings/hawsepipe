@@ -1,0 +1,41 @@
+# bench: the same load; QNX endpoint at priority 10, equal to the load
+# date: 2026-12-15T03:40:37Z   commit: +changes
+# host: Linux 6.6.114.1-microsoft-standard-WSL2, QEMU 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20), vhost-vsock-pci guest CID 50
+    vsock-bench: serving vsock 5300 (stream), 5301 (seqpacket), tcp 5300; thread priority 10
+
+== round trips of 64 bytes while the load runs, endpoint at priority 10
+    bench: guest CID 50, vsock port 5300 (stream) / 5301 (seqpacket), TCP 192.168.122.50:5300
+    round trip, 64 bytes each way:
+      vsock stream           p50   2917.8 us   p99   4951.8 us   p99.9   7967.8 us   max    8644.8 us   (20000 round trips)
+             <25us        0  
+           25-50us        0  
+          50-100us        0  
+         100-200us       39  #
+         200-400us       91  #
+         400-800us      126  #
+         0.8-1.6ms     3033  ###########
+         1.6-3.2ms    11233  ########################################
+            >3.2ms     5478  ####################
+      vsock seqpacket        p50   2281.3 us   p99   4944.8 us   p99.9   7967.4 us   max    8948.2 us   (20000 round trips)
+             <25us        0  
+           25-50us        0  
+          50-100us        1  #
+         100-200us     1407  #######
+         200-400us     1953  #########
+         400-800us      246  ##
+         0.8-1.6ms     2360  ###########
+         1.6-3.2ms     9316  ########################################
+            >3.2ms     4717  #####################
+      TCP over virtio-net    p50    123.5 us   p99    341.8 us   p99.9    715.3 us   max    1429.4 us   (20000 round trips)
+             <25us        0  
+           25-50us        0  
+          50-100us     6050  #####################
+         100-200us    11914  ########################################
+         200-400us     1928  #######
+         400-800us       97  #
+         0.8-1.6ms       11  #
+         1.6-3.2ms        0  
+            >3.2ms        0  
+ok    measured under load at equal priority
+
+3 passed, 0 failed

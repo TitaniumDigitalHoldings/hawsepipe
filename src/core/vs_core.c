@@ -596,9 +596,19 @@ long vs_send(struct vs_sock *s, vs_fill_fn fill, void *ctx, uint32_t len, unsign
 static void maybe_credit_update(struct vs_sock *s)
 {
 	uint32_t unsent = s->fwd_cnt - s->last_fwd_sent;
+	uint32_t peer_view_used, peer_view_free;
 	if (s->state != VS_S_CONNECTED || unsent == 0)
 		return;
-	if (unsent >= s->buf_alloc / 4 || s->rx_bytes == 0)
+	/*
+	 * How much room the peer believes we have: everything it sent since
+	 * the fwd_cnt it last heard counts as still occupied. Send an update
+	 * only when that view is getting tight, or a quarter of the buffer has
+	 * been consumed unannounced. In request/response traffic every answer
+	 * carries fwd_cnt anyway, so no extra packet goes out.
+	 */
+	peer_view_used = (s->fwd_cnt + s->rx_bytes) - s->last_fwd_sent;
+	peer_view_free = s->buf_alloc > peer_view_used ? s->buf_alloc - peer_view_used : 0;
+	if (unsent >= s->buf_alloc / 4 || peer_view_free < s->buf_alloc / 2)
 		sock_ctrl(s, VS_OP_CREDIT_UPDATE, 0);
 }
 

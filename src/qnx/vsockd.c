@@ -54,7 +54,7 @@ struct vsock_ocb;
 #define RX_QUEUE_SIZE 128
 #define TX_QUEUE_SIZE 64
 #define EV_QUEUE_SIZE 8
-#define RX_BUF_SIZE 16384u
+#define RX_BUF_SIZE 65536u
 #define TX_BUF_SIZE 65536u
 #define ADOPT_TIMEOUT_MS 5000u
 #define TICK_MS 50
@@ -163,8 +163,15 @@ static uint8_t *tp_tx_get(void *ctx, uint32_t *room)
 	if (id < 0) {
 		tx_reclaim();
 		id = vq_tx_peek(&G.txq);
-		if (id < 0)
-			return NULL;
+		if (id < 0) {
+			/* Ring full: ask for completion interrupts, then look once more
+			 * (a completion may have landed before they were on). */
+			vq_interrupts(&G.txq, 1);
+			tx_reclaim();
+			id = vq_tx_peek(&G.txq);
+			if (id < 0)
+				return NULL;
+		}
 	}
 	G.tx_id = id;
 	*room = TX_BUF_SIZE - VS_HDR_LEN;
@@ -437,6 +444,8 @@ static void service_device(void)
 	if (rx_posted)
 		vq_notify(&G.rxq);
 	tx_reclaim();
+	if (G.txq.nfree > 0)
+		vq_interrupts(&G.txq, 0); /* room again: completions are collected lazily */
 	vs_core_tx_space(&G.core);
 	while (vq_used_next(&G.evq, &id, &len)) {
 		if (id < G.evq.size && len >= VS_EVENT_LEN) {
@@ -462,7 +471,8 @@ static int irq_pulse(message_context_t *ctp, int code, unsigned flags, void *han
 {
 	(void)ctp, (void)code, (void)flags, (void)handle;
 	G.irqs++;
-	(void)virtio_isr(&G.dev); /* reading it acknowledges INTx */
+	if (!G.dev.msix)
+		(void)virtio_isr(&G.dev); /* reading it acknowledges INTx; MSI-X needs no read */
 	service_device();
 	InterruptUnmask(G.dev.irq, G.irq_id);
 	return 0;
@@ -557,6 +567,9 @@ static void fill_stats(struct vsock_stats *st)
 	st->driver_pid = (uint32_t)getpid();
 	st->driver_prio = (uint32_t)G.irq_prio;
 	st->uptime_ms = now_ms() - G.start_ms;
+	st->msix = (uint32_t)G.dev.msix;
+	st->notify_skipped = G.txq.notify_skipped + G.rxq.notify_skipped;
+	st->notified = G.txq.notified + G.rxq.notified;
 }
 
 static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, struct vsock_ocb *o)
@@ -956,6 +969,7 @@ int main(int argc, char **argv)
 	vs_core_init(&G.core, cid, &tp, G.dev.features);
 	vq_post_all_rx(&G.rxq);
 	vq_post_all_rx(&G.evq);
+	vq_interrupts(&G.txq, 0); /* transmit completions are collected lazily */
 	virtio_set_status(&G.dev, VS_STATUS_DRIVER_OK);
 	vq_notify(&G.rxq);
 	vq_notify(&G.evq);
@@ -1012,9 +1026,10 @@ int main(int argc, char **argv)
 	timer_settime(timer, 0, &its, NULL);
 
 	fprintf(stderr,
-	        "vsockd: virtio-vsock at PCI %u:%u.%u irq %d, guest CID %llu, features %#llx%s, "
+	        "vsockd: virtio-vsock at PCI %u:%u.%u, %s irq %d, guest CID %llu, features %#llx%s, "
 	        "/dev/vsock ready%s\n",
-	        (unsigned)PCI_BUS(G.dev.bdf), (unsigned)PCI_DEV(G.dev.bdf), (unsigned)PCI_FUNC(G.dev.bdf), G.dev.irq,
+	        (unsigned)PCI_BUS(G.dev.bdf), (unsigned)PCI_DEV(G.dev.bdf), (unsigned)PCI_FUNC(G.dev.bdf),
+	        G.dev.msix ? "MSI-X" : "INTx", G.dev.irq,
 	        (unsigned long long)cid, (unsigned long long)G.dev.features,
 	        (G.dev.features & (1ull << VS_F_SEQPACKET)) ? " (stream + seqpacket)" : " (stream)",
 	        G.port_policy ? ", per-port policy on" : "");

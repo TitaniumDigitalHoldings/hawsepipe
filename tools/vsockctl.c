@@ -40,7 +40,8 @@ int main(int argc, char **argv)
 	       (unsigned long long)st.credit_updates_tx, (unsigned long long)st.credit_requests_tx);
 	printf("refused            by policy %llu, no listener %llu\n", (unsigned long long)st.refused_policy,
 	       (unsigned long long)st.refused_no_listener);
-	printf("interrupts         %llu, tx ring full %llu, rx dropped %llu\n", (unsigned long long)st.irqs,
+	printf("interrupts         %llu (%s), tx ring full %llu, rx dropped %llu\n", (unsigned long long)st.irqs,
+	       st.msix ? "MSI-X" : "INTx",
 	       (unsigned long long)st.tx_ring_full, (unsigned long long)st.rx_dropped);
 	return 0;
 }

@@ -108,6 +108,9 @@ struct vsock_stats {
 	uint32_t rx_queue_size, tx_queue_size;
 	uint32_t driver_pid, driver_prio;
 	uint64_t uptime_ms;
+	uint32_t msix;                       /* 1: MSI-X, 0: INTx */
+	uint32_t pad;
+	uint64_t notified, notify_skipped;   /* device notifications sent / not needed */
 };
 
 /* ---------------------------------------------------------------------- */

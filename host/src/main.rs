@@ -5,6 +5,7 @@
 //!   vsockhost put   --cid 50 LOCAL REMOTE     copy a file into the VM
 //!   vsockhost get   --cid 50 REMOTE LOCAL     copy a file out of the VM
 //!   vsockhost wait  --cid 50 [--timeout S]    wait until the VM's agent answers
+//!   vsockhost shell --cid 50                  an interactive QNX shell, over vsock
 //!   vsockhost listen [--port 5000] [--store FILE] [--plain] [--seconds S]
 //!                                             receive the VM's telemetry (SEQPACKET),
 //!                                             acknowledge it, show it live
@@ -233,6 +234,43 @@ fn cmd_get(cid: u32, remote: &str, local: &str) -> io::Result<()> {
     let mut data = Vec::with_capacity(size as usize);
     r.take(size).read_to_end(&mut data)?;
     std::fs::write(local, &data)
+}
+
+/// An interactive QNX shell over vsock: our terminal does the echo and line
+/// editing; each line goes to the VM's sh, its output comes back.
+fn cmd_shell(cid: u32) -> io::Result<i32> {
+    let s = agent_request(cid, "SHELL\n")?;
+    let mut from_vm = s.try_clone()?;
+    let to_vm = s;
+    let reader = std::thread::spawn(move || {
+        let mut buf = [0u8; 8192];
+        let out = io::stdout();
+        loop {
+            match from_vm.read(&mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    let mut o = out.lock();
+                    let _ = o.write_all(&buf[..n]);
+                    let _ = o.flush();
+                }
+            }
+        }
+    });
+    let mut line = String::new();
+    let stdin = io::stdin();
+    let mut w = &to_vm;
+    loop {
+        line.clear();
+        if stdin.lock().read_line(&mut line)? == 0 {
+            break;
+        }
+        if w.write_all(line.as_bytes()).is_err() {
+            break;
+        }
+    }
+    half_close(&to_vm);
+    let _ = reader.join();
+    Ok(0)
 }
 
 fn cmd_wait(cid: u32, timeout: u64) -> io::Result<()> {
@@ -693,6 +731,7 @@ fn main() {
         "put" if a.pos.len() == 2 => cmd_put(cid, &a.pos[0], &a.pos[1]).map(|_| 0),
         "get" if a.pos.len() == 2 => cmd_get(cid, &a.pos[0], &a.pos[1]).map(|_| 0),
         "wait" => cmd_wait(cid, a.num("timeout", 120)).map(|_| 0),
+        "shell" => cmd_shell(cid),
         "listen" => cmd_listen(&a).map(|_| 0),
         "bench" => cmd_bench(&a).map(|_| 0),
         "serve" => cmd_serve(&a).map(|_| 0),

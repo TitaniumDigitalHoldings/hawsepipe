@@ -8,6 +8,9 @@
  *   PUT <path> <size> <mode>\n  then <size> bytes; answer "OK\n" or "ERR <why>\n"
  *   GET <path>\n               answer "<size>\n" then the bytes, or "ERR <why>\n"
  *   PING\n                     answer "PONG <cid>\n"
+ *   SHELL\n                    an interactive sh, its input and output on the
+ *                              connection (no terminal: the host's provides
+ *                              echo and line editing)
  *
  * Who may listen on the port is up to the security policy (vsockd -p): on the
  * secure image only the agent's type may.
@@ -145,12 +148,32 @@ static void do_get(int c, const char *path)
 	close(fd);
 }
 
+static void do_shell(int c)
+{
+	posix_spawn_file_actions_t fa;
+	pid_t pid;
+	int status;
+	char *argv[] = {"sh", "-i", NULL};
+	char *envp[] = {"PS1=# ", "PATH=/system/bin:/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin", "HOME=/data",
+	                "TERM=dumb", NULL};
+	posix_spawn_file_actions_init(&fa);
+	posix_spawn_file_actions_adddup2(&fa, c, 0);
+	posix_spawn_file_actions_adddup2(&fa, c, 1);
+	posix_spawn_file_actions_adddup2(&fa, c, 2);
+	if (posix_spawn(&pid, "/bin/sh", &fa, NULL, argv, envp) == 0)
+		while (waitpid(pid, &status, 0) == -1 && errno == EINTR)
+			;
+	posix_spawn_file_actions_destroy(&fa);
+}
+
 static void *serve(void *arg)
 {
 	int c = (int)(intptr_t)arg;
 	char line[4096];
 	if (read_line(c, line, sizeof(line)) >= 0) {
-		if (strncmp(line, "RUN ", 4) == 0) {
+		if (strcmp(line, "SHELL") == 0) {
+			do_shell(c);
+		} else if (strncmp(line, "RUN ", 4) == 0) {
 			do_run(c, line + 4);
 		} else if (strncmp(line, "PUT ", 4) == 0) {
 			do_put(c, line + 4);
