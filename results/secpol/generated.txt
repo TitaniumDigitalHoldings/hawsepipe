@@ -41,6 +41,7 @@ type vsock_port_5000_t;
 type vsock_port_5001_t;
 type vsock_port_5100_t;
 type vsock_port_5101_t;
+type vsock_port_8000_t;
 type vsockd_t;
 
 ability iofunc/dup allow { root };
@@ -408,13 +409,17 @@ allow vsock_agent_t self:ability {
     spawn
     fork
     prot_exec
+    pgrp
     map_fixed
     xprocess_query:20-22,24-25,30,33-34,37,43-44,48,70
-    channel_connect:devb_t,pipe_t,io_sock_t,vsockd_t
+    channel_connect:devb_t,random_t,pipe_t,io_sock_t,vsockd_t
     network/jailroot
 };
 allow vsock_agent_t vsock_port_5001_t:vsock {
     listen
+};
+allow vsock_agent_t vsock_port_8000_t:vsock {
+    connect
 };
 
 # === Rules for type vsock_bench_t ============

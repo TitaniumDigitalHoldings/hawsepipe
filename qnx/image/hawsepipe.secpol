@@ -6,8 +6,9 @@
 # (VM_SECPOL=develop, booted with no network card) while
 # scripts/secpol.sh generate played the scenario: SLM starting vsockd
 # (vsockd_t), vsock-agent (vsock_agent_t), vsock-bench (vsock_bench_t) and
-# vsock-telemetry (telemetry_t); the host receiving telemetry; commands and a
-# benchmark through the agent. Everything below is as generated
+# vsock-telemetry (telemetry_t); the host receiving telemetry; commands, a
+# shell, the unmodified curl and a benchmark through the agent, and the agent
+# killing vsockd for SLM to restart, as the video does. Everything below is as generated
 # (results/secpol/generated.txt); no rule was changed by hand.
 #
 # The vsock rules at work:
@@ -18,6 +19,7 @@
 #                                     passes the port's type with each check
 #   allow telemetry_t vsock_port_5000_t:vsock { connect };
 #   allow vsock_agent_t vsock_port_5001_t:vsock { listen };
+#   allow vsock_agent_t vsock_port_8000_t:vsock { connect };  (curl in the demo)
 #   allow vsock_bench_t vsock_port_5100_t:vsock { listen };  (and 5101)
 # So only the telemetry program may reach the host's port 5000, only the agent
 # may listen on 5001, and any other listen or connect, by anyone, gets EACCES.
@@ -27,7 +29,6 @@
 # Limits: it allows what one scenario did, on the image booted with no network
 # card (a different PCI layout moves the device's registers and interrupt).
 # A production policy would be reviewed rule by rule.
-
 # This represents a policy that should allow a system to perform all the
 # same actions as have been observed since the policy generator has been
 # running.
@@ -71,6 +72,7 @@ type vsock_port_5000_t;
 type vsock_port_5001_t;
 type vsock_port_5100_t;
 type vsock_port_5101_t;
+type vsock_port_8000_t;
 type vsockd_t;
 
 ability iofunc/dup allow { root };
@@ -438,13 +440,17 @@ allow vsock_agent_t self:ability {
     spawn
     fork
     prot_exec
+    pgrp
     map_fixed
     xprocess_query:20-22,24-25,30,33-34,37,43-44,48,70
-    channel_connect:devb_t,pipe_t,io_sock_t,vsockd_t
+    channel_connect:devb_t,random_t,pipe_t,io_sock_t,vsockd_t
     network/jailroot
 };
 allow vsock_agent_t vsock_port_5001_t:vsock {
     listen
+};
+allow vsock_agent_t vsock_port_8000_t:vsock {
+    connect
 };
 
 # === Rules for type vsock_bench_t ============
