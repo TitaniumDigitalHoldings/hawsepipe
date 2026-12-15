@@ -169,14 +169,26 @@ fn agent_request(cid: u32, line: &str) -> io::Result<File> {
     Ok(s)
 }
 
-fn cmd_run(cid: u32, command: &str) -> io::Result<i32> {
+fn cmd_run(cid: u32, command: &str, timeout: u64) -> io::Result<i32> {
     let mut s = agent_request(cid, &format!("RUN {}\n", command))?;
+    if timeout > 0 {
+        // A command that stops the driver itself never answers: give up after this long.
+        set_rcv_timeout(&s, Duration::from_secs(timeout));
+    }
     let mut buf = [0u8; 65536];
     let mut tail: Vec<u8> = Vec::new();
     let out = io::stdout();
     let mut out = out.lock();
     loop {
-        let n = s.read(&mut buf)?;
+        let n = match s.read(&mut buf) {
+            Ok(n) => n,
+            Err(e) if timeout > 0 && (e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut) => {
+                out.flush()?;
+                eprintln!("vsockhost: no answer within {} s (expected if the command stopped the driver)", timeout);
+                return Ok(124);
+            }
+            Err(e) => return Err(e),
+        };
         if n == 0 {
             break;
         }
@@ -723,9 +735,9 @@ fn main() {
                 if io::stdin().read_to_string(&mut c).is_err() {
                     usage();
                 }
-                cmd_run(cid, c.trim_end_matches('\n').replace('\n', "; ").as_str())
+                cmd_run(cid, c.trim_end_matches('\n').replace('\n', "; ").as_str(), a.num("timeout", 0))
             } else {
-                cmd_run(cid, &a.pos.join(" "))
+                cmd_run(cid, &a.pos.join(" "), a.num("timeout", 0))
             }
         }
         "put" if a.pos.len() == 2 => cmd_put(cid, &a.pos[0], &a.pos[1]).map(|_| 0),
